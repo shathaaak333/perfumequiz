@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Perfume Lab — Find Your Mix</title>
+  <style>
+    :root{
+      --bg: #fff9fb;
+      --card: #ffffff;
+      --soft-pink: #f6e9f5;
+      --accent: #c07fc4;
+      --accent-2: #b66cbf;
+      --muted: #6f6b6f;
+      --radius: 16px;
+      --maxw: 900px;
+      --gap: 14px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      background: linear-gradient(160deg, var(--bg) 0%, #fbf6fb 100%);
+      color:#222;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:28px 16px;
+      min-height:100vh;
+    }
+    .wrap{
+      width:100%;
+      max-width:var(--maxw);
+    }
+    header.appbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:18px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .logo{
+      width:56px;
+      height:56px;
+      border-radius:12px;
+      background: linear-gradient(135deg,#fdeefb,#f5e9fb);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow: 0 6px 18px rgba(182,108,191,0.08);
+    }
+    .logo svg{ width:34px; height:34px; }
+    h1{ margin:0; font-size:1.2rem; color:var(--accent-2); }
+    p.lead{ margin:0; color:var(--muted); font-size:0.95rem; }
+
+    .lang-switch{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .lang-btn{
+      background:transparent;
+      border:1px solid rgba(182,108,191,0.12);
+      padding:8px 10px;
+      border-radius:10px;
+      cursor:pointer;
+      color:var(--accent-2);
+      font-weight:700;
+    }
+    .lang-btn.active{
+      background:linear-gradient(90deg,#f8e9fb,#fff0ff);
+      border:2px solid var(--accent);
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:0 12px 36px rgba(22,12,50,0.06);
+      padding:22px;
+    }
+
+    .progress{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      margin-bottom:12px;
+    }
+    .progress .bar{
+      flex:1;
+      height:10px;
+      background:#f2eaf6;
+      border-radius:999px;
+      overflow:hidden;
+    }
+    .progress .bar > i{
+      display:block;
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    }
+    .q-card{ margin-top:12px; min-height:200px; display:flex; flex-direction:column; gap:12px; }
+
+    .q-title{ font-weight:800; color:#3a223a; font-size:1.05rem; }
+    .options{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:10px;
+    }
+    .opt{
+      background:var(--soft-pink);
+      border-radius:12px;
+      padding:12px;
+      cursor:pointer;
+      border:1px solid rgba(182,108,191,0.06);
+      transition: all .14s;
+      text-align:center;
+      font-weight:700;
+      color:#4a2a4a;
+      user-select:none;
+    }
+    .opt:hover{ transform:translateY(-4px); box-shadow:0 10px 24px rgba(182,108,191,0.06); }
+    .opt.selected{
+      background: linear-gradient(90deg,#f6e6fb,#fff1fb);
+      border:2px solid var(--accent);
+      color:var(--accent-2);
+      transform:translateY(-2px);
+    }
+
+    .controls{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-top:16px;
+    }
+    .btn{
+      background:var(--accent-2);
+      color:white;
+      border:none;
+      padding:10px 16px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:800;
+    }
+    .btn.ghost{
+      background:transparent;
+      color:var(--accent-2);
+      border:2px solid rgba(182,108,191,0.12);
+    }
+
+    /* Result view as separate page (div) */
+    .result-page{
+      display:none;
+      margin-top:18px;
+      padding:22px;
+    }
+    .result-header{ display:flex; gap:14px; align-items:center; }
+    .perfume-ico{
+      width:86px; height:86px; border-radius:14px; background:linear-gradient(135deg,#fff6fb,#f4eefb);
+      display:flex; align-items:center; justify-content:center; box-shadow: 0 10px 30px rgba(182,108,191,0.06);
+    }
+    .perfume-ico svg{ width:52px; height:52px; }
+    .res-title{ font-size:1.15rem; color:var(--accent-2); font-weight:900; margin:0; }
+    .res-desc{ color:var(--muted); margin:6px 0 0 0; font-size:0.98rem; }
+
+    table.recipe{ width:100%; border-collapse:collapse; margin-top:12px; }
+    table.recipe th, table.recipe td{ padding:10px 8px; text-align:left; border-bottom:1px dashed #eee; }
+    .small{ font-size:0.9rem; color:var(--muted) }
+
+    /* RTL adjustments when Arabic activated */
+    .rtl{ direction:rtl; text-align:right; }
+    .ltr{ direction:ltr; text-align:left; }
+
+    @media (max-width:560px){
+      .options{ grid-template-columns:repeat(2,1fr); }
+      header.appbar{ flex-direction:column; align-items:flex-start; gap:6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="appbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <!-- simple perfume bottle icon -->
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M8 3h8v2h-8z" fill="#c07fc4"/>
+            <rect x="7" y="5" width="10" height="14" rx="3" fill="#f9f0fb" stroke="#d8b7df" stroke-width="0.8"/>
+            <circle cx="12" cy="11" r="3.2" fill="#fff3fb" stroke="#e6c9ea" stroke-width="0.8"/>
+          </svg>
+        </div>
+        <div>
+          <h1 id="brandTitle">Perfume Lab</h1>
+          <p class="lead" id="brandLead">Create your signature scent — answer 5 quick questions</p>
+        </div>
+      </div>
+
+      <div class="lang-switch" role="toolbar" aria-label="Language switch">
+        <button class="lang-btn active" id="langEn">EN</button>
+        <button class="lang-btn" id="langAr">عربي</button>
+      </div>
+    </header>
+
+    <!-- QUIZ CARD -->
+    <main class="card" id="quizCard" role="main">
+      <div class="progress" aria-hidden="true">
+        <div class="small" id="progressText">Question 1 / 5</div>
+        <div class="bar" style="flex:1;"><i id="barFill"></i></div>
+      </div>
+
+      <section class="q-card ltr" id="questionPage">
+        <!-- Question content inserted by JS -->
+      </section>
+
+      <div class="controls">
+        <button class="btn ghost" id="prevBtn" aria-disabled="true">Previous</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn ghost" id="restartBtn">Restart</button>
+          <button class="btn" id="nextBtn">Next</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RESULT PAGE (separate "page") -->
+    <article class="card result-page" id="resultPage" role="article" aria-hidden="true">
+      <div class="result-header">
+        <div class="perfume-ico" aria-hidden="true">
+          <!-- fancy bottle svg -->
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="12" height="12" rx="3" fill="#fff6fb" stroke="#e8cfee" stroke-width="0.8"/>
+            <path d="M9 4h6v2H9z" fill="#f6e6fb"/>
+            <circle cx="12" cy="12" r="3" fill="#fff" stroke="#f1dff6" stroke-width="0.8"/>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <h2 class="res-title" id="resultName">Result Name</h2>
+          <p class="res-desc" id="resultDesc">Short description of the mix</p>
+        </div>
+        <div style="min-width:160px; text-align:right;">
+          <div class="small" id="langToggleSmall">Language: EN</div>
+          <div class="small" style="margin-top:6px;" id="shareNote">Copy the recipe or start again</div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <strong id="recipeTitle">Recipe for 30 ml (ml)</strong>
+        <table class="recipe" id="recipeTable" aria-live="polite">
+          <!-- rows inserted by JS -->
+        </table>
+
+        <p class="small" style="margin-top:12px;" id="prepTitle"><strong>Preparation steps:</strong></p>
+        <ol id="prepSteps" class="small">
+          <li>Mix the essential oils first in a dark glass bottle.</li>
+          <li>Add the perfumer's alcohol and shake gently.</li>
+          <li>Add distilled water or rose water and shake again.</li>
+          <li>Store in a cool dark place for 2–4 weeks to mature.</li>
+          <li>Filter if needed and decant into a spray bottle.</li>
+        </ol>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px;">
+          <button class="btn ghost" id="changeLangBtn">Change Language</button>
+          <button class="btn" id="copyBtn">Copy Recipe</button>
+          <button class="btn" id="startAgainBtn">Start Again</button>
+        </div>
+      </div>
+    </article>
+
+    <footer style="text-align:center; margin-top:18px; color:var(--muted); font-size:0.9rem;">
+      © Perfume Lab — Crafted with care
+    </footer>
+  </div>
+
+  <script>
+    /***************
+     Data: mixes and questions (English + Arabic text)
+    ***************/
+    const mixes = {
+      soft: {
+        id:'soft',
+        name_en: 'Soft Serenity',
+        name_ar: 'نعومة الصفاء',
+        desc_en: 'Calm, floral and comforting — lavender, rose, vanilla.',
+        desc_ar: 'هادئ، زهري ودافئ — لافندر، ورد، فانيلا.',
+        oils: [
+          {name_en:'Lavender', name_ar:'لافندر', ml:3.00},
+          {name_en:'Rose', name_ar:'ورد', ml:2.20},
+          {name_en:'Vanilla', name_ar:'فانيلا', ml:2.30}
+        ]
+      },
+      bloom: {
+        id:'bloom',
+        name_en:'Bloom Kiss',
+        name_ar:'قبلة الربيع',
+        desc_en:'Sweet, feminine and dreamy — cherry blossom, jasmine, vanilla.',
+        desc_ar:'ناعم، أنثوي وحالم — زهر الكرز، ياسمين، فانيلا.',
+        oils:[
+          {name_en:'Cherry Blossom', name_ar:'زهر الكرز', ml:3.75},
+          {name_en:'Jasmine', name_ar:'ياسمين', ml:2.25},
+          {name_en:'Vanilla', name_ar:'فانيلا', ml:1.50}
+        ]
+      },
+      morning: {
+        id:'morning',
+        name_en:'Morning Glow',
+        name_ar:'إشراقة الصباح',
+        desc_en:'Fresh and energizing — lemon, orange, eucalyptus.',
+        desc_ar:'منعش ونشيط — ليمون، برتقال، يوكالبتوس.',
+        oils:[
+          {name_en:'Lemon', name_ar:'ليمون', ml:3.00},
+          {name_en:'Orange', name_ar:'برتقال', ml:3.00},
+          {name_en:'Eucalyptus', name_ar:'يوكالبتوس', ml:1.50}
+        ]
+      },
+      elegant: {
+        id:'elegant',
+        name_en:'Elegant Petals',
+        name_ar:'أناقة الزهور',
+        desc_en:'Floral with a gentle citrus sparkle — rose, jasmine, orange.',
+        desc_ar:'زهري أنيق مع لمسة حمضية — ورد، ياسمين، برتقال.',
+        oils:[
+          {name_en:'Rose', name_ar:'ورد', ml:3.75},
+          {name_en:'Jasmine', name_ar:'ياسمين', ml:2.25},
+          {name_en:'Orange', name_ar:'برتقال', ml:1.50}
+        ]
+      },
+      calm: {
+        id:'calm',
+        name_en:'Calm Bloom',
+        name_ar:'تفتح الهدوء',
+        desc_en:'Relaxing yet cheerful — lavender, cherry blossom, lemon.',
+        desc_ar:'مهدئ ومنعش في الوقت نفسه — لافندر، زهر الكرز، ليمون.',
+        oils:[
+          {name_en:'Lavender', name_ar:'لافندر', ml:3.00},
+          {name_en:'Cherry Blossom', name_ar:'زهر الكرز', ml:3.00},
+          {name_en:'Lemon', name_ar:'ليمون', ml:1.50}
+        ]
+      }
+    };
+
+    const quiz = [
+      {
+        id:1,
+        q_en: "What energy do you want people to feel when you enter a room?",
+        q_ar: "ما الطاقة التي تريدين أن يشعر بها الناس حين يدخلكِ الغرفة؟",
+        opts:[
+          {key:'soft', en:"Calm and balanced", ar:"هادئة ومتزنة"},
+          {key:'morning', en:"Bright and full of life", ar:"مشرقة ومليئة بالحياة"},
+          {key:'bloom', en:"Romantic and feminine", ar:"رومانسية وأنثوية"},
+          {key:'calm', en:"Warm and comforting", ar:"دافئة ومريحة"},
+          {key:'elegant', en:"Delicate and elegant", ar:"رقيقة وأنيقة"}
+        ]
+      },
+      {
+        id:2,
+        q_en: "If your weekend had a scent, it would smell like...",
+        q_ar: "عطرك في عطلة نهاية الأسبوع يشبه...",
+        opts:[
+          {key:'soft', en:"A quiet walk in the woods", ar:"نزهة هادئة في الغابة"},
+          {key:'morning', en:"Sea breeze and citrus", ar:"نسيم البحر والحمضيات"},
+          {key:'bloom', en:"A bouquet of flowers at sunset", ar:"باقة زهور عند الغروب"},
+          {key:'calm', en:"Coffee by a warm fireplace", ar:"فنجان قهوة بجانب مدفئة"},
+          {key:'elegant', en:"An elegant rose garden", ar:"حديقة ورود أنيقة"}
+        ]
+      },
+      {
+        id:3,
+        q_en: "How do you want your perfume to make you feel?",
+        q_ar: "كيف تحبين أن يجعلك عطرك تشعرين؟",
+        opts:[
+          {key:'soft', en:"Grounded and relaxed", ar:"مسترخية ومتزنة"},
+          {key:'morning', en:"Fresh and energized", ar:"منعشة ومتحمسة"},
+          {key:'bloom', en:"Romantic and attractive", ar:"رومانسية وجذابة"},
+          {key:'calm', en:"Comforted and cozy", ar:"مريحة وحميمة"},
+          {key:'elegant', en:"Refined and confident", ar:"راقية وواثقة"}
+        ]
+      },
+      {
+        id:4,
+        q_en: "Which description fits your personal style?",
+        q_ar: "أي وصف يناسب ذوقك الشخصي؟",
+        opts:[
+          {key:'soft', en:"Natural & effortless", ar:"طبيعي وبسيط"},
+          {key:'morning', en:"Bold & optimistic", ar:"جرئ ومتفائل"},
+          {key:'bloom', en:"Delicate & feminine", ar:"رقيق وأنثوي"},
+          {key:'calm', en:"Warm & nurturing", ar:"دافئ وحنون"},
+          {key:'elegant', en:"Classic & elegant", ar:"كلاسيكي أنيق"}
+        ]
+      },
+      {
+        id:5,
+        q_en: "Which compliment makes you smile the most?",
+        q_ar: "أي تعليق يسرّك سماعه عن عطرك؟",
+        opts:[
+          {key:'soft', en:"You seem so calm and balanced.", ar:"تبدو هادئة ومريحة"},
+          {key:'morning', en:"You light up the room!", ar:"تفوح بالحيوية!"},
+          {key:'bloom', en:"Your scent is dreamy and lovely.", ar:"رائحتك حالمة ولطيفة"},
+          {key:'calm', en:"You feel warm and comforting.", ar:"تشعرني بالدفء والراحة"},
+          {key:'elegant', en:"Your scent is elegant and unique.", ar:"عطرك أنيق ومميز"}
+        ]
+      }
+    ];
+
+    /***************
+     App state & helpers
+    ***************/
+    let lang = 'en'; // default language
+    let currentIndex = 0; // 0..4
+    let answers = Array(quiz.length).fill(null);
+
+    // DOM refs
+    const langEnBtn = document.getElementById('langEn');
+    const langArBtn = document.getElementById('langAr');
+    const questionPage = document.getElementById('questionPage');
+    const progressText = document.getElementById('progressText');
+    const barFill = document.getElementById('barFill');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const quizCard = document.getElementById('quizCard');
+    const resultPage = document.getElementById('resultPage');
+    const resultName = document.getElementById('resultName');
+    const resultDesc = document.getElementById('resultDesc');
+    const recipeTable = document.getElementById('recipeTable');
+    const copyBtn = document.getElementById('copyBtn');
+    const startAgainBtn = document.getElementById('startAgainBtn');
+    const changeLangBtn = document.getElementById('changeLangBtn');
+    const brandTitle = document.getElementById('brandTitle');
+    const brandLead = document.getElementById('brandLead');
+    const langToggleSmall = document.getElementById('langToggleSmall');
+    const recipeTitle = document.getElementById('recipeTitle');
+    const prepTitle = document.getElementById('prepTitle');
+    const shareNote = document.getElementById('shareNote');
+
+    // initialize UI
+    function init() {
+      bindLangButtons();
+      renderQuestion();
+      updateProgress();
+      applyDirection();
+    }
+
+    function bindLangButtons(){
+      langEnBtn.addEventListener('click', () => { setLang('en'); });
+      langArBtn.addEventListener('click', () => { setLang('ar'); });
+      copyBtn.addEventListener('click', copyRecipe);
+      startAgainBtn.addEventListener('click', startAgain);
+      restartBtn.addEventListener('click', restartQuiz);
+      prevBtn.addEventListener('click', onPrev);
+      nextBtn.addEventListener('click', onNext);
+      changeLangBtn.addEventListener('click', toggleLang);
+    }
+
+    function setLang(l){
+      lang = l;
+      // toggle active classes
+      langEnBtn.classList.toggle('active', lang==='en');
+      langArBtn.classList.toggle('active', lang==='ar');
+      // update some static texts
+      brandTitle.textContent = lang==='en' ? 'Perfume Lab' : 'بيرفوم لب';
+      brandLead.textContent = lang==='en' ? 'Create your signature scent — answer 5 quick questions' : 'اصنعي عطرك الخاص — أجيبي عن 5 أسئلة سريعة';
+      renderQuestion();
+      updateProgress();
+      applyDirection();
+      // if result visible, re-render it
+      if(resultPage.style.display === 'block') renderResult(lastResultKey);
+    }
+
+    function toggleLang(){
+      setLang(lang === 'en' ? 'ar' : 'en');
+    }
+
+    function applyDirection(){
+      const container = document.querySelector('.wrap');
+      if(lang === 'ar'){
+        container.classList.add('rtl');
+        container.classList.remove('ltr');
+        // set layout direction
+        document.documentElement.lang = 'ar';
+      } else {
+        container.classList.add('ltr');
+        container.classList.remove('rtl');
+        document.documentElement.lang = 'en';
+      }
+    }
+
+    // render current question page
+    function renderQuestion(){
+      const q = quiz[currentIndex];
+      questionPage.innerHTML = ''; // clear
+      // title
+      const title = document.createElement('div');
+      title.className = 'q-title';
+      title.textContent = (lang==='en' ? q.q_en : q.q_ar);
+      questionPage.appendChild(title);
+      // options
+      const optsWrap = document.createElement('div');
+      optsWrap.className = 'options';
+      q.opts.forEach((o, idx) => {
+        const opt = document.createElement('div');
+        opt.className = 'opt';
+        opt.tabIndex = 0;
+        opt.setAttribute('role','button');
+        opt.setAttribute('aria-pressed','false');
+        opt.dataset.key = o.key;
+        opt.dataset.idx = idx;
+        opt.innerText = (lang==='en' ? o.en : o.ar);
+        // restore selection if exists
+        if(answers[currentIndex] === o.key) opt.classList.add('selected');
+        opt.addEventListener('click', () => selectOption(opt, o.key));
+        opt.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectOption(opt, o.key); }});
+        optsWrap.appendChild(opt);
+      });
+      questionPage.appendChild(optsWrap);
+
+      // update buttons
+      prevBtn.disabled = currentIndex === 0;
+      prevBtn.setAttribute('aria-disabled', String(currentIndex===0));
+      prevBtn.style.opacity = currentIndex===0 ? 0.6 : 1;
+
+      nextBtn.textContent = lang==='en' ? (currentIndex === quiz.length-1 ? 'Finish' : 'Next') : (currentIndex === quiz.length-1 ? 'انهاء' : 'التالي');
+      prevBtn.textContent = lang==='en' ? 'Previous' : 'السابق';
+      restartBtn.textContent = lang==='en' ? 'Restart' : 'إعادة';
+      // progress text
+      progressText.textContent = lang==='en' ? `Question ${currentIndex + 1} / ${quiz.length}` : `السؤال ${currentIndex + 1} / ${quiz.length}`;
+    }
+
+    function selectOption(node, key){
+      // mark selection visually
+      const parent = node.parentElement;
+      parent.querySelectorAll('.opt').forEach(n => { n.classList.remove('selected'); n.setAttribute('aria-pressed','false'); });
+      node.classList.add('selected');
+      node.setAttribute('aria-pressed','true');
+      answers[currentIndex] = key;
+    }
+
+    function updateProgress(){
+      const percent = Math.round((currentIndex / (quiz.length)) * 100);
+      barFill.style.width = `${percent}%`;
+    }
+
+    function onPrev(){
+      if(currentIndex > 0){
+        currentIndex--;
+        renderQuestion();
+        updateProgress();
+      }
+    }
+    function onNext(){
+      // ensure answer chosen
+      if(!answers[currentIndex]){
+        alert(lang==='en' ? 'Please select an option to continue.' : 'الرجاء اختيار إجابة للمتابعة.');
+        return;
+      }
+      if(currentIndex < quiz.length - 1){
+        currentIndex++;
+        renderQuestion();
+        updateProgress();
+      } else {
+        // finish quiz -> calculate result and show result page
+        calculateResult();
+      }
+    }
+
+    function restartQuiz(){
+      answers = Array(quiz.length).fill(null);
+      currentIndex = 0;
+      renderQuestion();
+      updateProgress();
+      // scroll to top of quiz
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    // tally answers and choose winner
+    let lastResultKey = null;
+    function calculateResult(){
+      // count votes
+      const tally = {};
+      Object.keys(mixes).forEach(k => tally[k]=0);
+      answers.forEach(a => { if(tally[a] !== undefined) tally[a]++; });
+      // pick max
+      let top = Object.keys(tally)[0];
+      Object.keys(tally).forEach(k => {
+        if(tally[k] > tally[top]) top = k;
+      });
+      lastResultKey = top;
+      showResultPage(top);
+    }
+
+    function showResultPage(key){
+      quizCard.style.display = 'none';
+      renderResult(key);
+      resultPage.style.display = 'block';
+      resultPage.setAttribute('aria-hidden','false');
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function renderResult(key){
+      const mix = mixes[key];
+      if(lang === 'en'){
+        resultName.textContent = `${mix.name_en}`;
+        resultDesc.textContent = `${mix.desc_en}`;
+        recipeTitle.textContent = 'Recipe for 30 ml (ml)';
+        prepTitle.innerHTML = '<strong>Preparation steps:</strong>';
+        langToggleSmall.textContent = 'Language: EN';
+        shareNote.textContent = 'Copy the recipe or start again';
+      } else {
+        resultName.textContent = `${mix.name_ar}`;
+        resultDesc.textContent = `${mix.desc_ar}`;
+        recipeTitle.textContent = 'الوصفة لحجم 30 مل (مل)';
+        prepTitle.innerHTML = '<strong>خطوات التحضير:</strong>';
+        langToggleSmall.textContent = 'اللغة: العربية';
+        shareNote.textContent = 'انسخ الوصفة أو ابدئي من جديد';
+      }
+
+      // build table
+      recipeTable.innerHTML = '';
+      const header = document.createElement('tr');
+      header.innerHTML = `<th>${lang==='en' ? 'Ingredient' : 'المكوّن'}</th><th>${lang==='en' ? 'Amount (ml)' : 'الكمية (مل)'}</th>`;
+      recipeTable.appendChild(header);
+      mix.oils.forEach(o => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${lang==='en' ? o.name_en : o.name_ar}</td><td>${o.ml.toFixed(2)}</td>`;
+        recipeTable.appendChild(tr);
+      });
+      // add alcohol and water rows
+      const trAl = document.createElement('tr');
+      trAl.innerHTML = `<td>${lang==='en' ? "Perfumer's alcohol (or 95% vodka)" : 'كحول عطري (أو فودكا 95%)'}</td><td>21.00</td>`;
+      recipeTable.appendChild(trAl);
+      const trW = document.createElement('tr');
+      trW.innerHTML = `<td>${lang==='en' ? 'Distilled water / rose water' : 'ماء مقطّر / ماء ورد'}</td><td>1.50</td>`;
+      recipeTable.appendChild(trW);
+
+      // update prep steps (translate)
+      const steps = [
+        lang==='en' ? 'Mix the essential oils first in a dark glass bottle.' : 'اخلطي الزيوت العطرية أولًا في زجاجة زجاجية داكنة.',
+        lang==='en' ? "Add the perfumer's alcohol and shake gently." : 'أضيفي الكحول العطري وحرّكي بلطف.',
+        lang==='en' ? 'Add distilled water or rose water and shake again.' : 'أضيفي الماء المقطر أو ماء الورد وأعيدي الرجّ.',
+        lang==='en' ? 'Store in a cool dark place for 2–4 weeks to mature.' : 'اتركيه في مكان مظلم وبارد لمدة 2–4 أسابيع حتى ينضج.',
+        lang==='en' ? 'Filter if needed, then decant into a spray bottle.' : 'صفّيه إن لزم ثم انقليه إلى بخاخ.'
+      ];
+      const prepStepsEl = document.getElementById('prepSteps');
+      prepStepsEl.innerHTML = '';
+      steps.forEach(s => {
+        const li = document.createElement('li');
+        li.textContent = s;
+        prepStepsEl.appendChild(li);
+      });
+
+      // update action buttons text
+      copyBtn.textContent = lang==='en' ? 'Copy Recipe' : 'انسخ الوصفة';
+      startAgainBtn.textContent = lang==='en' ? 'Start Again' : 'ابدأ من جديد';
+      changeLangBtn.textContent = lang==='en' ? 'Change Language' : 'تغيير اللغة';
+    }
+
+    function copyRecipe(){
+      if(!lastResultKey) return;
+      const mix = mixes[lastResultKey];
+      let txt = '';
+      if(lang === 'en'){
+        txt += `${mix.name_en} — ${mix.desc_en}\n\nRecipe for 30 ml:\n`;
+        mix.oils.forEach(o => txt += `- ${o.name_en}: ${o.ml.toFixed(2)} ml\n`);
+        txt += `- Perfumer's alcohol: 21.00 ml\n- Distilled water / rose water: 1.50 ml\n\nPreparation:\n1) Mix oils.\n2) Add alcohol.\n3) Add water.\n4) Let rest 2-4 weeks.\n`;
+      } else {
+        txt += `${mix.name_ar} — ${mix.desc_ar}\n\nالوصفة لحجم 30 مل:\n`;
+        mix.oils.forEach(o => txt += `- ${o.name_ar}: ${o.ml.toFixed(2)} مل\n`);
+        txt += `- كحول عطري: 21.00 مل\n- ماء مقطّر / ماء ورد: 1.50 مل\n\nخطوات التحضير:\n1) اخلطي الزيوت.\n2) أضيفي الكحول.\n3) أضيفي الماء.\n4) اتركيه 2-4 أسابيع.\n`;
+      }
+      navigator.clipboard.writeText(txt).then(() => {
+        alert(lang==='en' ? 'Recipe copied to clipboard.' : 'تم نسخ الوصفة إلى الحافظة.');
+      }).catch(() => {
+        alert(lang==='en' ? 'Unable to copy automatically. Please copy manually.' : 'لا يمكن النسخ تلقائيًا. الرجاء النسخ يدويًا.');
+      });
+    }
+
+    function startAgain(){
+      // go back to quiz initial state
+      answers = Array(quiz.length).fill(null);
+      currentIndex = 0;
+      resultPage.style.display = 'none';
+      quizCard.style.display = 'block';
+      renderQuestion();
+      updateProgress();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    // initialize app
+    init();
+
+  </script>
+</body>
+</html>
